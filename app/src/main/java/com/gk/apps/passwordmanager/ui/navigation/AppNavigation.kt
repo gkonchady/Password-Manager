@@ -10,11 +10,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.gk.apps.passwordmanager.data.biometric.BiometricHardwareHelper
+import com.gk.apps.passwordmanager.data.biometric.BiometricPreferenceRepository
+import com.gk.apps.passwordmanager.data.biometric.SyntheticBiometricHardwareHelper
+import com.gk.apps.passwordmanager.data.biometric.SyntheticBiometricPreferenceRepository
 import com.gk.apps.passwordmanager.data.onboarding.OnboardingRepository
+import com.gk.apps.passwordmanager.ui.biometricsetup.BiometricSetupRoute
+import com.gk.apps.passwordmanager.ui.biometricsetup.BiometricSetupViewModel
 import com.gk.apps.passwordmanager.ui.theme.DarkBackground
 import com.gk.apps.passwordmanager.ui.theme.TextPrimary
 import com.gk.apps.passwordmanager.ui.welcome.WelcomeRoute
@@ -22,6 +29,7 @@ import com.gk.apps.passwordmanager.ui.welcome.WelcomeRoute
 object Destinations {
     const val WELCOME = "welcome"
     const val BIOMETRIC_SETUP = "biometric_setup"
+    const val MASTER_PASSWORD_SETUP = "master_password_setup"
     const val VAULT_DASHBOARD = "vault_dashboard"
 }
 
@@ -29,6 +37,8 @@ object Destinations {
 fun AppNavigation(
     onboardingRepository: OnboardingRepository,
     modifier: Modifier = Modifier,
+    biometricHardwareHelper: BiometricHardwareHelper = SyntheticBiometricHardwareHelper(),
+    biometricPreferenceRepository: BiometricPreferenceRepository = SyntheticBiometricPreferenceRepository(),
     navController: NavHostController = rememberNavController(),
 ) {
     val isOnboardingCompleted by onboardingRepository.isOnboardingCompleted.collectAsStateWithLifecycle()
@@ -52,7 +62,24 @@ fun AppNavigation(
             )
         }
         composable(Destinations.BIOMETRIC_SETUP) {
-            PlaceholderScreen(title = "Biometric Setup")
+            val viewModel: BiometricSetupViewModel = viewModel {
+                BiometricSetupViewModel(
+                    biometricHardwareHelper = biometricHardwareHelper,
+                    biometricPreferenceRepository = biometricPreferenceRepository
+                )
+            }
+            BiometricSetupRoute(
+                viewModel = viewModel,
+                onNavigateToMasterPasswordSetup = { _ ->
+                    navController.navigate(Destinations.MASTER_PASSWORD_SETUP)
+                },
+                onNavigateBack = {
+                    navController.popBackStack()
+                }
+            )
+        }
+        composable(Destinations.MASTER_PASSWORD_SETUP) {
+            PlaceholderScreen(title = "Master Password Setup")
         }
         composable(Destinations.VAULT_DASHBOARD) {
             PlaceholderScreen(title = "Vault Dashboard")
