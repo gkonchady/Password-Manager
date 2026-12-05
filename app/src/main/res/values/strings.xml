@@ -1,3 +1,17 @@
 <resources>
-    <string name="app_name">Password-Manager</string>
+    <string name="app_name">Password Manager</string>
+    <string name="welcome_title_prefix">Welcome to</string>
+    <string name="welcome_title_app_name">Password Manager</string>
+    <string name="welcome_description">A secure place to store and manage your passwords.</string>
+    <string name="welcome_feature_biometric_title">Biometric login</string>
+    <string name="welcome_feature_biometric_desc">Quick and secure access</string>
+    <string name="welcome_feature_encrypted_vault_title">Encrypted vault</string>
+    <string name="welcome_feature_encrypted_vault_desc">Your data is encrypted, end to end</string>
+    <string name="welcome_feature_sync_title">Sync across your devices</string>
+    <string name="welcome_feature_sync_desc">Access your vault anywhere</string>
+    <string name="welcome_button_get_started">Get Started</string>
+    <string name="welcome_logo_content_description">Application Logo</string>
+    <string name="welcome_feature_biometric_icon_desc">Biometric login icon</string>
+    <string name="welcome_feature_vault_icon_desc">Encrypted vault icon</string>
+    <string name="welcome_feature_sync_icon_desc">Sync icon</string>
 </resources>
