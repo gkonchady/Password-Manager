@@ -14,4 +14,18 @@
     <string name="welcome_feature_biometric_icon_desc">Biometric login icon</string>
     <string name="welcome_feature_vault_icon_desc">Encrypted vault icon</string>
     <string name="welcome_feature_sync_icon_desc">Sync icon</string>
+
+    <!-- Biometric Setup -->
+    <string name="biometric_setup_title">Set up your security</string>
+    <string name="biometric_setup_step_1">Biometric</string>
+    <string name="biometric_setup_step_2">Master Password</string>
+    <string name="biometric_setup_header_title">Set up biometric login</string>
+    <string name="biometric_setup_header_description">Use your device\'s fingerprint or face recognition for quick, secure access.</string>
+    <string name="biometric_setup_card_title">Enable biometric login</string>
+    <string name="biometric_setup_card_description">Use fingerprint or face unlock</string>
+    <string name="biometric_setup_button_continue">Continue</string>
+    <string name="biometric_setup_back_button_desc">Navigate back</string>
+    <string name="biometric_setup_fingerprint_icon_desc">Fingerprint icon</string>
+    <string name="biometric_setup_status_not_enrolled">Biometric authentication is not enrolled on this device. You can enroll in device settings or continue with Master Password.</string>
+    <string name="biometric_setup_status_unsupported">Biometric hardware is not available on this device. You can continue with Master Password setup.</string>
 </resources>
