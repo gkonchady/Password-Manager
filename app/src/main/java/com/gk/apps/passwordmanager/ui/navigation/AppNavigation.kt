@@ -18,14 +18,19 @@ import androidx.navigation.compose.rememberNavController
 import com.gk.apps.passwordmanager.crypto.CryptoManager
 import com.gk.apps.passwordmanager.crypto.NativeCryptoManager
 import com.gk.apps.passwordmanager.data.biometric.BiometricHardwareHelper
+import com.gk.apps.passwordmanager.data.biometric.BiometricHardwareStatus
 import com.gk.apps.passwordmanager.data.biometric.BiometricPreferenceRepository
 import com.gk.apps.passwordmanager.data.biometric.SyntheticBiometricHardwareHelper
 import com.gk.apps.passwordmanager.data.biometric.SyntheticBiometricPreferenceRepository
 import com.gk.apps.passwordmanager.data.onboarding.OnboardingRepository
 import com.gk.apps.passwordmanager.data.vault.SyntheticVaultRepository
 import com.gk.apps.passwordmanager.data.vault.VaultRepository
+import com.gk.apps.passwordmanager.ui.biometriclogin.BiometricLoginRoute
+import com.gk.apps.passwordmanager.ui.biometriclogin.BiometricLoginViewModel
 import com.gk.apps.passwordmanager.ui.biometricsetup.BiometricSetupRoute
 import com.gk.apps.passwordmanager.ui.biometricsetup.BiometricSetupViewModel
+import com.gk.apps.passwordmanager.ui.masterpasswordlogin.MasterPasswordLoginRoute
+import com.gk.apps.passwordmanager.ui.masterpasswordlogin.MasterPasswordLoginViewModel
 import com.gk.apps.passwordmanager.ui.masterpasswordsetup.MasterPasswordSetupRoute
 import com.gk.apps.passwordmanager.ui.masterpasswordsetup.MasterPasswordSetupViewModel
 import com.gk.apps.passwordmanager.ui.theme.DarkBackground
@@ -36,6 +41,8 @@ object Destinations {
     const val WELCOME = "welcome"
     const val BIOMETRIC_SETUP = "biometric_setup"
     const val MASTER_PASSWORD_SETUP = "master_password_setup"
+    const val BIOMETRIC_LOGIN = "biometric_login"
+    const val MASTER_PASSWORD_LOGIN = "master_password_login"
     const val VAULT_DASHBOARD = "vault_dashboard"
 }
 
@@ -50,9 +57,14 @@ fun AppNavigation(
     navController: NavHostController = rememberNavController(),
 ) {
     val isOnboardingCompleted by onboardingRepository.isOnboardingCompleted.collectAsStateWithLifecycle()
+    val isBiometricEnabled by biometricPreferenceRepository.isBiometricEnabled.collectAsStateWithLifecycle()
 
     val startDestination = if (isOnboardingCompleted) {
-        Destinations.VAULT_DASHBOARD
+        if (isBiometricEnabled && biometricHardwareHelper.getBiometricStatus() == BiometricHardwareStatus.AVAILABLE) {
+            Destinations.BIOMETRIC_LOGIN
+        } else {
+            Destinations.MASTER_PASSWORD_LOGIN
+        }
     } else {
         Destinations.WELCOME
     }
@@ -104,6 +116,41 @@ fun AppNavigation(
                 },
                 onNavigateBack = {
                     navController.popBackStack()
+                }
+            )
+        }
+        composable(Destinations.BIOMETRIC_LOGIN) {
+            val viewModel: BiometricLoginViewModel = viewModel {
+                BiometricLoginViewModel(vaultRepository = vaultRepository)
+            }
+            BiometricLoginRoute(
+                viewModel = viewModel,
+                onNavigateToVaultDashboard = {
+                    navController.navigate(Destinations.VAULT_DASHBOARD) {
+                        popUpTo(Destinations.BIOMETRIC_LOGIN) { inclusive = true }
+                    }
+                },
+                onNavigateToMasterPasswordLogin = {
+                    navController.navigate(Destinations.MASTER_PASSWORD_LOGIN) {
+                        popUpTo(Destinations.BIOMETRIC_LOGIN) { inclusive = true }
+                    }
+                }
+            )
+        }
+        composable(Destinations.MASTER_PASSWORD_LOGIN) {
+            val viewModel: MasterPasswordLoginViewModel = viewModel {
+                MasterPasswordLoginViewModel(
+                    cryptoManager = cryptoManager,
+                    vaultRepository = vaultRepository,
+                    isBiometricFailed = true
+                )
+            }
+            MasterPasswordLoginRoute(
+                viewModel = viewModel,
+                onNavigateToVaultDashboard = {
+                    navController.navigate(Destinations.VAULT_DASHBOARD) {
+                        popUpTo(Destinations.MASTER_PASSWORD_LOGIN) { inclusive = true }
+                    }
                 }
             )
         }
