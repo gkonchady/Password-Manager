@@ -1,6 +1,7 @@
 package com.gk.apps.passwordmanager.ui.dashboard
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -34,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -46,14 +50,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gk.apps.passwordmanager.R
+import com.gk.apps.passwordmanager.data.credential.Credential
 import com.gk.apps.passwordmanager.ui.theme.AccentPurple
 import com.gk.apps.passwordmanager.ui.theme.DarkBackground
 import com.gk.apps.passwordmanager.ui.theme.IconContainerDark
@@ -75,6 +80,9 @@ fun DashboardRoute(
         viewModel.sideEffects.collect { effect ->
             when (effect) {
                 DashboardSideEffect.NavigateToLogin -> onNavigateToLogin()
+                is DashboardSideEffect.NavigateToCredentialDetails -> {
+                    // Placeholder for detail navigation when details route is added
+                }
             }
         }
     }
@@ -110,7 +118,10 @@ fun DashboardScreen(
                 .consumeWindowInsets(innerPadding)
         ) {
             when (uiState.selectedTab) {
-                DashboardTab.VAULT -> VaultTabContent()
+                DashboardTab.VAULT -> VaultTabContent(
+                    uiState = uiState,
+                    onEvent = onEvent
+                )
                 DashboardTab.ADD_TO_VAULT -> AddToVaultTabContent(
                     isDirty = uiState.isCurrentTabDirty,
                     onDirtyChange = { isDirty -> onEvent(DashboardEvent.SetTabDirty(isDirty)) }
@@ -215,25 +226,12 @@ private fun UnsavedChangesDialog(
     )
 }
 
-private data class MockCredential(
-    val name: String,
-    val username: String,
-    val logoChar: String,
-    val logoColor: Color
-)
-
 @Composable
 private fun VaultTabContent(
+    uiState: DashboardUiState,
+    onEvent: (DashboardEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val sampleCredentials = listOf(
-        MockCredential("Amazon", "jane.doe@example.com", "a", Color(0xFFFF9900)),
-        MockCredential("GitHub", "jane.doe@example.com", "G", Color(0xFF24292E)),
-        MockCredential("Google", "jane.doe@example.com", "G", Color(0xFF4285F4)),
-        MockCredential("Microsoft", "jane.doe@example.com", "M", Color(0xFFF25022)),
-        MockCredential("Netflix", "jane.doe@example.com", "N", Color(0xFFE50914))
-    )
-
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -264,16 +262,27 @@ private fun VaultTabContent(
         Spacer(modifier = Modifier.height(12.dp))
 
         OutlinedTextField(
-            value = "",
-            onValueChange = {},
+            value = uiState.searchQuery,
+            onValueChange = { onEvent(DashboardEvent.UpdateSearchQuery(it)) },
             modifier = Modifier.fillMaxWidth(),
-            placeholder = { Text("Search vault...", color = TextSecondary) },
+            placeholder = { Text(stringResource(R.string.dashboard_search_placeholder), color = TextSecondary) },
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.Search,
                     contentDescription = null,
                     tint = TextSecondary
                 )
+            },
+            trailingIcon = {
+                if (uiState.searchQuery.isNotEmpty()) {
+                    IconButton(onClick = { onEvent(DashboardEvent.ClearSearchQuery) }) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.dashboard_clear_search_desc),
+                            tint = TextSecondary
+                        )
+                    }
+                }
             },
             singleLine = true,
             shape = RoundedCornerShape(24.dp),
@@ -287,19 +296,168 @@ private fun VaultTabContent(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(sampleCredentials) { cred ->
-                CredentialRow(credential = cred)
+        when {
+            uiState.isEmptyVault -> {
+                EmptyVaultView(
+                    onAddClick = { onEvent(DashboardEvent.ClickAddCredential) },
+                    onImportClick = { onEvent(DashboardEvent.ClickImportCredentials) }
+                )
+            }
+            uiState.isNoMatch -> {
+                NoMatchView(
+                    query = uiState.searchQuery,
+                    onClearSearchClick = { onEvent(DashboardEvent.ClearSearchQuery) }
+                )
+            }
+            else -> {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(
+                        items = uiState.credentials,
+                        key = { it.id }
+                    ) { credential ->
+                        CredentialRow(
+                            credential = credential,
+                            onClick = { onEvent(DashboardEvent.ClickCredential(credential.id)) }
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
+private fun EmptyVaultView(
+    onAddClick: () -> Unit,
+    onImportClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(IconContainerDark),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Lock,
+                contentDescription = null,
+                tint = AccentPurple,
+                modifier = Modifier.size(32.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = stringResource(R.string.dashboard_empty_vault_title),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = TextPrimary,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = stringResource(R.string.dashboard_empty_vault_desc),
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Button(
+            onClick = onAddClick,
+            modifier = Modifier.fillMaxWidth(0.8f),
+            colors = ButtonDefaults.buttonColors(containerColor = PrimaryPurple),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.dashboard_empty_add_button),
+                color = TextPrimary
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        OutlinedButton(
+            onClick = onImportClick,
+            modifier = Modifier.fillMaxWidth(0.8f),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.dashboard_empty_import_button),
+                color = AccentPurple
+            )
+        }
+    }
+}
+
+@Composable
+private fun NoMatchView(
+    query: String,
+    onClearSearchClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Search,
+            contentDescription = null,
+            tint = TextSecondary,
+            modifier = Modifier.size(48.dp)
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = stringResource(R.string.dashboard_no_match_title),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = TextPrimary,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = stringResource(R.string.dashboard_no_match_desc, query),
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        TextButton(onClick = onClearSearchClick) {
+            Text(
+                text = stringResource(R.string.dashboard_clear_search_desc),
+                color = AccentPurple
+            )
+        }
+    }
+}
+
+@Composable
 private fun CredentialRow(
-    credential: MockCredential,
+    credential: Credential,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -307,6 +465,7 @@ private fun CredentialRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(SurfaceDark)
+            .clickable(onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -318,10 +477,10 @@ private fun CredentialRow(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = credential.logoChar,
+                text = credential.name.take(1).uppercase(),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = credential.logoColor
+                color = AccentPurple
             )
         }
 
@@ -442,7 +601,12 @@ private fun ImportTabContent(
 private fun DashboardScreenPreview() {
     PasswordManagerTheme {
         DashboardScreen(
-            uiState = DashboardUiState(),
+            uiState = DashboardUiState(
+                credentials = listOf(
+                    Credential(id = "1", name = "Amazon", username = "jane.doe@example.com", password = "p"),
+                    Credential(id = "2", name = "Google", username = "jane.doe@example.com", password = "p")
+                )
+            ),
             onEvent = {}
         )
     }
