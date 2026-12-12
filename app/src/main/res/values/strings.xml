@@ -55,4 +55,13 @@
     <string name="master_password_login_default_description">Enter your master password to unlock your vault.</string>
     <string name="master_password_login_button_unlock">Unlock</string>
     <string name="master_password_login_error_incorrect">Incorrect master password.</string>
+
+    <!-- Dashboard Navigation -->
+    <string name="dashboard_tab_vault">Vault</string>
+    <string name="dashboard_tab_add_to_vault">Add to Vault</string>
+    <string name="dashboard_tab_import">Import</string>
+    <string name="dashboard_unsaved_changes_title">Unsaved changes</string>
+    <string name="dashboard_unsaved_changes_message">You have unsaved changes. Are you sure you want to switch tabs and discard them?</string>
+    <string name="dashboard_unsaved_changes_confirm">Discard</string>
+    <string name="dashboard_unsaved_changes_cancel">Cancel</string>
 </resources>
