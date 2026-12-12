@@ -74,4 +74,25 @@
     <string name="dashboard_empty_import_button">Import Credentials</string>
     <string name="dashboard_no_match_title">No matching results</string>
     <string name="dashboard_no_match_desc">No credentials match \"%1$s\".</string>
+
+    <!-- Add to Vault -->
+    <string name="add_credential_title">Add to Vault</string>
+    <string name="add_credential_name_label">Name</string>
+    <string name="add_credential_name_placeholder">e.g. Netflix</string>
+    <string name="add_credential_username_label">Username</string>
+    <string name="add_credential_username_placeholder">e.g. user@example.com</string>
+    <string name="add_credential_password_label">Password</string>
+    <string name="add_credential_save_button">Save to Vault</string>
+    <string name="add_credential_success_msg">Credential saved to Vault</string>
+
+    <!-- Password Generator -->
+    <string name="generator_title">Generate Password</string>
+    <string name="generator_length_label">Length: %1$d</string>
+    <string name="generator_uppercase_label">Uppercase (A–Z)</string>
+    <string name="generator_lowercase_label">Lowercase (a–z)</string>
+    <string name="generator_numbers_label">Numbers (0–9)</string>
+    <string name="generator_symbols_label">Symbols (!@#$%%...)</string>
+    <string name="generator_use_password_button">Use Password</string>
+    <string name="generator_copy_desc">Copy password</string>
+    <string name="generator_close_desc">Close password generator</string>
 </resources>
