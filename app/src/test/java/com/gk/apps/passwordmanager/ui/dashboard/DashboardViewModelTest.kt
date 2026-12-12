@@ -156,6 +156,64 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `add form validation updates isAddFormValid and isCurrentTabDirty`() = runTest(testDispatcher) {
+        val viewModel = DashboardViewModel(sessionManager, credentialRepository)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onEvent(DashboardEvent.UpdateAddName("Netflix"))
+        viewModel.onEvent(DashboardEvent.UpdateAddUsername("user@example.com"))
+
+        val stateMid = viewModel.uiState.value
+        assertFalse(stateMid.isAddFormValid)
+        assertTrue(stateMid.isCurrentTabDirty)
+
+        viewModel.onEvent(DashboardEvent.UpdateAddPassword("SecretPass123!"))
+
+        val stateFinal = viewModel.uiState.value
+        assertTrue(stateFinal.isAddFormValid)
+        assertTrue(stateFinal.isCurrentTabDirty)
+    }
+
+    @Test
+    fun `SaveCredential creates credential, clears form, resets dirty state, and switches to Vault tab`() = runTest(testDispatcher) {
+        val viewModel = DashboardViewModel(sessionManager, credentialRepository)
+
+        viewModel.sideEffects.test {
+            testScheduler.advanceUntilIdle()
+
+            viewModel.onEvent(DashboardEvent.UpdateAddName("Netflix"))
+            viewModel.onEvent(DashboardEvent.UpdateAddUsername("user@example.com"))
+            viewModel.onEvent(DashboardEvent.UpdateAddPassword("SecretPass123!"))
+            viewModel.onEvent(DashboardEvent.SaveCredential)
+            testScheduler.advanceUntilIdle()
+
+            val state = viewModel.uiState.value
+            assertEquals(DashboardTab.VAULT, state.selectedTab)
+            assertEquals("", state.addName)
+            assertEquals("", state.addUsername)
+            assertEquals("", state.addPassword)
+            assertFalse(state.isCurrentTabDirty)
+            assertTrue(state.credentials.any { it.name == "Netflix" })
+
+            assertEquals(DashboardSideEffect.ShowSnackbar("Credential saved to Vault"), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `receiving generated password updates addPassword and marks form dirty`() = runTest(testDispatcher) {
+        val viewModel = DashboardViewModel(sessionManager, credentialRepository)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onEvent(DashboardEvent.OnGeneratedPasswordSelected("GenPass999!"))
+        testScheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals("GenPass999!", state.addPassword)
+        assertTrue(state.isCurrentTabDirty)
+    }
+
+    @Test
     fun `selecting tab updates selectedTab when dirty is false`() = runTest(testDispatcher) {
         val viewModel = DashboardViewModel(sessionManager, credentialRepository)
         testScheduler.advanceUntilIdle()

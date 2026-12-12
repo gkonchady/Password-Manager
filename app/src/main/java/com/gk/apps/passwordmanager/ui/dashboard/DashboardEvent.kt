@@ -10,4 +10,12 @@ sealed interface DashboardEvent {
     data class ClickCredential(val credentialId: String) : DashboardEvent
     object ClickAddCredential : DashboardEvent
     object ClickImportCredentials : DashboardEvent
+    data class UpdateAddName(val name: String) : DashboardEvent
+    data class UpdateAddUsername(val username: String) : DashboardEvent
+    data class UpdateAddPassword(val password: String) : DashboardEvent
+    object ToggleAddPasswordVisibility : DashboardEvent
+    object SaveCredential : DashboardEvent
+    object OpenPasswordGenerator : DashboardEvent
+    object ClosePasswordGenerator : DashboardEvent
+    data class OnGeneratedPasswordSelected(val password: String) : DashboardEvent
 }
