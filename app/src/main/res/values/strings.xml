@@ -42,4 +42,17 @@
     <string name="master_password_setup_error_mismatch">Passwords do not match.</string>
     <string name="master_password_setup_error_too_short">Master password must be at least 12 characters.</string>
     <string name="master_password_setup_error_failed">Failed to set up master password. Please try again.</string>
+
+    <!-- Biometric Login & Master Password Login -->
+    <string name="biometric_login_header_title">Unlock with biometrics</string>
+    <string name="biometric_login_header_description">Use your fingerprint or face to access your vault.</string>
+    <string name="biometric_login_use_master_password_instead">Use master password instead</string>
+    <string name="biometric_login_prompt_title">Unlock Password Manager</string>
+    <string name="biometric_login_prompt_subtitle">Log in using your biometric credential</string>
+
+    <string name="master_password_login_header_title">Enter master password</string>
+    <string name="master_password_login_biometric_failed_description">Biometric login wasn\'t successful.\nEnter your master password to continue.</string>
+    <string name="master_password_login_default_description">Enter your master password to unlock your vault.</string>
+    <string name="master_password_login_button_unlock">Unlock</string>
+    <string name="master_password_login_error_incorrect">Incorrect master password.</string>
 </resources>

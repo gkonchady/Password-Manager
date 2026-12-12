@@ -1,5 +1,6 @@
 package com.gk.apps.passwordmanager.data.vault
 
+import com.gk.apps.passwordmanager.crypto.CryptoManager
 import com.gk.apps.passwordmanager.crypto.WrappedKeyEnvelope
 import kotlinx.coroutines.flow.StateFlow
 
@@ -12,4 +13,11 @@ interface VaultRepository {
         wrappedVek: WrappedKeyEnvelope,
         biometricWrappedVek: WrappedKeyEnvelope? = null
     )
+
+    suspend fun unlockWithMasterPassword(
+        password: CharArray,
+        cryptoManager: CryptoManager
+    ): Result<ByteArray>
+
+    suspend fun unlockWithBiometric(): Result<ByteArray>
 }
