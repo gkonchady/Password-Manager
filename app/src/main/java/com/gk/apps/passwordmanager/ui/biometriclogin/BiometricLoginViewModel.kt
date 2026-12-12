@@ -1,5 +1,6 @@
 package com.gk.apps.passwordmanager.ui.biometriclogin
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gk.apps.passwordmanager.data.vault.VaultRepository

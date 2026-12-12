@@ -33,7 +33,8 @@ Logo, name, description, biometric and encrypted vault information; Get Started 
 
 - [ ] Fresh install shows welcome
 - [ ] Get Started opens biometric setup
-- [ ] Completed onboarding bypasses welcome
+- [ ] Completed onboarding bypasses welcome and persists state to storage
+- [ ] App restart with completed onboarding redirects to Login screen
 - [ ] No bottom navigation
 
 ## Rough implementation plan

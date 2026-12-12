@@ -6,10 +6,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -56,17 +55,19 @@ fun AppNavigation(
     vaultRepository: VaultRepository = SyntheticVaultRepository(),
     navController: NavHostController = rememberNavController(),
 ) {
-    val isOnboardingCompleted by onboardingRepository.isOnboardingCompleted.collectAsStateWithLifecycle()
-    val isBiometricEnabled by biometricPreferenceRepository.isBiometricEnabled.collectAsStateWithLifecycle()
+    val initialOnboardingCompleted = remember { onboardingRepository.isOnboardingCompleted.value }
+    val initialBiometricEnabled = remember { biometricPreferenceRepository.isBiometricEnabled.value }
 
-    val startDestination = if (isOnboardingCompleted) {
-        if (isBiometricEnabled && biometricHardwareHelper.getBiometricStatus() == BiometricHardwareStatus.AVAILABLE) {
-            Destinations.BIOMETRIC_LOGIN
+    val startDestination = remember {
+        if (initialOnboardingCompleted) {
+            if (initialBiometricEnabled && biometricHardwareHelper.getBiometricStatus() == BiometricHardwareStatus.AVAILABLE) {
+                Destinations.BIOMETRIC_LOGIN
+            } else {
+                Destinations.MASTER_PASSWORD_LOGIN
+            }
         } else {
-            Destinations.MASTER_PASSWORD_LOGIN
+            Destinations.WELCOME
         }
-    } else {
-        Destinations.WELCOME
     }
 
     NavHost(

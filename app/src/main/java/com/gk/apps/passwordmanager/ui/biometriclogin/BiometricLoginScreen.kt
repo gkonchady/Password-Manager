@@ -1,5 +1,7 @@
 package com.gk.apps.passwordmanager.ui.biometriclogin
 
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,12 +33,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gk.apps.passwordmanager.R
 import com.gk.apps.passwordmanager.ui.theme.AccentPurple
@@ -54,12 +59,46 @@ fun BiometricLoginRoute(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val activity = context as? FragmentActivity
 
     LaunchedEffect(viewModel) {
         viewModel.sideEffect.collect { sideEffect ->
             when (sideEffect) {
                 BiometricLoginSideEffect.TriggerBiometricPrompt -> {
-                    // Native prompt trigger simulated / bound via ViewModel
+                    if (activity != null) {
+                        val executor = ContextCompat.getMainExecutor(activity)
+                        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+                            .setTitle(activity.getString(R.string.biometric_login_prompt_title))
+                            .setSubtitle(activity.getString(R.string.biometric_login_prompt_subtitle))
+                            .setNegativeButtonText(activity.getString(R.string.biometric_login_use_master_password_instead))
+                            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                            .build()
+
+                        val biometricPrompt = BiometricPrompt(
+                            activity,
+                            executor,
+                            object : BiometricPrompt.AuthenticationCallback() {
+                                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                                    super.onAuthenticationSucceeded(result)
+                                    viewModel.onEvent(BiometricLoginEvent.OnBiometricSuccess)
+                                }
+
+                                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                                    super.onAuthenticationError(errorCode, errString)
+                                    viewModel.onEvent(BiometricLoginEvent.OnBiometricFailed)
+                                }
+
+                                override fun onAuthenticationFailed() {
+                                    super.onAuthenticationFailed()
+                                    viewModel.onEvent(BiometricLoginEvent.OnBiometricFailed)
+                                }
+                            }
+                        )
+                        biometricPrompt.authenticate(promptInfo)
+                    } else {
+                        viewModel.onEvent(BiometricLoginEvent.OnBiometricFailed)
+                    }
                 }
                 BiometricLoginSideEffect.NavigateToVaultDashboard -> {
                     onNavigateToVaultDashboard()
