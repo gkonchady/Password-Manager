@@ -10,12 +10,13 @@ import java.util.concurrent.ConcurrentHashMap
 
 class CredentialRepositoryImpl(
     private val cryptoManager: CryptoManager,
+    initialCredentials: List<Credential> = emptyList(),
     private val getActiveVek: () -> ByteArray?
 ) : CredentialRepository {
 
     private val entityStorage = ConcurrentHashMap<String, EncryptedCredentialEntity>()
 
-    private val _credentials = MutableStateFlow<List<Credential>>(emptyList())
+    private val _credentials = MutableStateFlow<List<Credential>>(initialCredentials)
     override val credentials: StateFlow<List<Credential>> = _credentials.asStateFlow()
 
     fun inspectEntityStorage(): Map<String, EncryptedCredentialEntity> = entityStorage.toMap()
