@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-class SyntheticCredentialRepository(
+class CredentialRepositoryImpl(
     private val cryptoManager: CryptoManager,
     private val getActiveVek: () -> ByteArray?
 ) : CredentialRepository {

@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.gk.apps.passwordmanager.R
 import com.gk.apps.passwordmanager.ui.theme.AccentPurple
 import com.gk.apps.passwordmanager.ui.theme.DarkBackground
@@ -53,10 +54,10 @@ import com.gk.apps.passwordmanager.ui.theme.TextSecondary
 
 @Composable
 fun BiometricLoginRoute(
-    viewModel: BiometricLoginViewModel,
     onNavigateToVaultDashboard: () -> Unit,
     onNavigateToMasterPasswordLogin: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: BiometricLoginViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current

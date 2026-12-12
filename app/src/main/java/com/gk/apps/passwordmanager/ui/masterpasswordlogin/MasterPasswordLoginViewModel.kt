@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gk.apps.passwordmanager.crypto.CryptoManager
 import com.gk.apps.passwordmanager.data.vault.VaultRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,15 +14,16 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Arrays
+import javax.inject.Inject
 
-class MasterPasswordLoginViewModel(
+@HiltViewModel
+class MasterPasswordLoginViewModel @Inject constructor(
     private val cryptoManager: CryptoManager,
-    private val vaultRepository: VaultRepository,
-    isBiometricFailed: Boolean = true
+    private val vaultRepository: VaultRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
-        MasterPasswordLoginUiState(isBiometricFailedReason = isBiometricFailed)
+        MasterPasswordLoginUiState(isBiometricFailedReason = true)
     )
     val uiState: StateFlow<MasterPasswordLoginUiState> = _uiState.asStateFlow()
 

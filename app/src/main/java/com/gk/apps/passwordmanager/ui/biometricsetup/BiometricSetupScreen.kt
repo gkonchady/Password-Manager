@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.gk.apps.passwordmanager.R
 import com.gk.apps.passwordmanager.data.biometric.BiometricHardwareStatus
 import com.gk.apps.passwordmanager.ui.theme.AccentPurple
@@ -58,10 +59,10 @@ import com.gk.apps.passwordmanager.ui.theme.TextSecondary
 
 @Composable
 fun BiometricSetupRoute(
-    viewModel: BiometricSetupViewModel,
     onNavigateToMasterPasswordSetup: (isBiometricEnabled: Boolean) -> Unit,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: BiometricSetupViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 

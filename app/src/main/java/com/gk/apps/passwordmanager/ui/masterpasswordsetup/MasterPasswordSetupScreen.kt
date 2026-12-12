@@ -62,6 +62,7 @@ import com.gk.apps.passwordmanager.R
 import com.gk.apps.passwordmanager.ui.theme.AccentPurple
 import com.gk.apps.passwordmanager.ui.theme.DarkBackground
 import com.gk.apps.passwordmanager.ui.theme.IconContainerDark
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.gk.apps.passwordmanager.ui.theme.PasswordManagerTheme
 import com.gk.apps.passwordmanager.ui.theme.PrimaryPurple
 import com.gk.apps.passwordmanager.ui.theme.SurfaceDark
@@ -70,10 +71,10 @@ import com.gk.apps.passwordmanager.ui.theme.TextSecondary
 
 @Composable
 fun MasterPasswordSetupRoute(
-    viewModel: MasterPasswordSetupViewModel,
     onNavigateToVaultDashboard: () -> Unit,
     onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    viewModel: MasterPasswordSetupViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
