@@ -1,6 +1,6 @@
 package com.gk.apps.passwordmanager.data.biometric
 
-class SyntheticBiometricHardwareHelper(
+class BiometricHardwareHelperImpl(
     private var initialStatus: BiometricHardwareStatus = BiometricHardwareStatus.AVAILABLE
 ) : BiometricHardwareHelper {
 

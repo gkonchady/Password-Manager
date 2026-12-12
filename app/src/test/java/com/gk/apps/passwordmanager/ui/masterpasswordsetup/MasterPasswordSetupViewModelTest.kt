@@ -3,8 +3,8 @@ package com.gk.apps.passwordmanager.ui.masterpasswordsetup
 import app.cash.turbine.test
 import com.gk.apps.passwordmanager.crypto.NativeCryptoManager
 import com.gk.apps.passwordmanager.data.biometric.SyntheticBiometricPreferenceRepository
-import com.gk.apps.passwordmanager.data.onboarding.SyntheticOnboardingRepository
-import com.gk.apps.passwordmanager.data.vault.SyntheticVaultRepository
+import com.gk.apps.passwordmanager.data.onboarding.OnboardingRepositoryImpl
+import com.gk.apps.passwordmanager.data.vault.VaultRepositoryImpl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -25,16 +25,16 @@ class MasterPasswordSetupViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var cryptoManager: NativeCryptoManager
     private lateinit var biometricPreferenceRepository: SyntheticBiometricPreferenceRepository
-    private lateinit var onboardingRepository: SyntheticOnboardingRepository
-    private lateinit var vaultRepository: SyntheticVaultRepository
+    private lateinit var onboardingRepository: OnboardingRepositoryImpl
+    private lateinit var vaultRepository: VaultRepositoryImpl
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         cryptoManager = NativeCryptoManager(dispatcher = testDispatcher)
         biometricPreferenceRepository = SyntheticBiometricPreferenceRepository(initialEnabled = true)
-        onboardingRepository = SyntheticOnboardingRepository(initialCompleted = false)
-        vaultRepository = SyntheticVaultRepository()
+        onboardingRepository = OnboardingRepositoryImpl(initialCompleted = false)
+        vaultRepository = VaultRepositoryImpl()
     }
 
     @After

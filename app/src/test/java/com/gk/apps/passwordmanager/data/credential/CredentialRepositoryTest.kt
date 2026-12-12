@@ -27,7 +27,7 @@ class CredentialRepositoryTest {
 
     @Test
     fun `database inspection finds no plaintext credential values`() = runTest(testDispatcher) {
-        val repository = SyntheticCredentialRepository(cryptoManager) { activeVekSupplier() }
+        val repository = CredentialRepositoryImpl(cryptoManager) { activeVekSupplier() }
 
         val createdResult = repository.create("Google", "user@gmail.com", "SecretPass123!")
         assertTrue(createdResult.isSuccess)
@@ -45,7 +45,7 @@ class CredentialRepositoryTest {
 
     @Test
     fun `create and update preserve ID and createdAt timestamp`() = runTest(testDispatcher) {
-        val repository = SyntheticCredentialRepository(cryptoManager) { activeVekSupplier() }
+        val repository = CredentialRepositoryImpl(cryptoManager) { activeVekSupplier() }
 
         val created = repository.create("GitHub", "dev", "InitialPass123!").getOrThrow()
         val initialCreatedAt = created.createdAt
@@ -64,7 +64,7 @@ class CredentialRepositoryTest {
 
     @Test
     fun `batch failure rolls back all writes`() = runTest(testDispatcher) {
-        val repository = SyntheticCredentialRepository(cryptoManager) { activeVekSupplier() }
+        val repository = CredentialRepositoryImpl(cryptoManager) { activeVekSupplier() }
 
         val validItem = Credential(name = "Valid", username = "u1", password = "p1")
         val invalidItem = Credential(name = "", username = "u2", password = "p2") // Blank name triggers failure
@@ -79,7 +79,7 @@ class CredentialRepositoryTest {
     @Test
     fun `locked repository denies decrypted access`() = runTest(testDispatcher) {
         var isLocked = false
-        val repository = SyntheticCredentialRepository(cryptoManager) {
+        val repository = CredentialRepositoryImpl(cryptoManager) {
             if (isLocked) null else vek
         }
 

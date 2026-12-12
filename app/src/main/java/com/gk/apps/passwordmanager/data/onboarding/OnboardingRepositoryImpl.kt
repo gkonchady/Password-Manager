@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-class SyntheticOnboardingRepository(
+class OnboardingRepositoryImpl(
     context: Context? = null,
     initialCompleted: Boolean = false,
 ) : OnboardingRepository {

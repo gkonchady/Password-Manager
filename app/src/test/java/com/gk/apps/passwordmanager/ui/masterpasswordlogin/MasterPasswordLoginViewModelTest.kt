@@ -3,7 +3,7 @@ package com.gk.apps.passwordmanager.ui.masterpasswordlogin
 import app.cash.turbine.test
 import com.gk.apps.passwordmanager.crypto.CryptoPolicy
 import com.gk.apps.passwordmanager.crypto.NativeCryptoManager
-import com.gk.apps.passwordmanager.data.vault.SyntheticVaultRepository
+import com.gk.apps.passwordmanager.data.vault.VaultRepositoryImpl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -22,14 +22,14 @@ class MasterPasswordLoginViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var cryptoManager: NativeCryptoManager
-    private lateinit var vaultRepository: SyntheticVaultRepository
+    private lateinit var vaultRepository: VaultRepositoryImpl
     private val correctPassword = "ValidMasterPassword123!"
 
     @Before
     fun setUp() = runTest(testDispatcher) {
         Dispatchers.setMain(testDispatcher)
         cryptoManager = NativeCryptoManager(dispatcher = testDispatcher)
-        vaultRepository = SyntheticVaultRepository()
+        vaultRepository = VaultRepositoryImpl()
 
         val salt = cryptoManager.generateSalt()
         val kek = cryptoManager.deriveKek(correctPassword.toCharArray(), salt, CryptoPolicy.DEFAULT_ITERATIONS)
@@ -46,7 +46,7 @@ class MasterPasswordLoginViewModelTest {
 
     @Test
     fun `initial uiState has biometric failed description`() = runTest {
-        val viewModel = MasterPasswordLoginViewModel(cryptoManager, vaultRepository, isBiometricFailed = true)
+        val viewModel = MasterPasswordLoginViewModel(cryptoManager, vaultRepository)
         assertTrue(viewModel.uiState.value.isBiometricFailedReason)
     }
 
