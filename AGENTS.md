@@ -22,6 +22,8 @@
 ## 3. Coding Standards (Android / Compose)
 * **State Hoisting:** Screens must be split into a stateful route (`FeatureRoute(viewModel = hiltViewModel())`) and a stateless composable (`FeatureScreen(state: FeatureUiState, onEvent: (FeatureEvent) -> Unit)`).
 * **Side Effects:** Use `LaunchedEffect` or `Channel`/`SharedFlow` for one-off UI events (navigation, snackbars); never store one-off events as booleans in `UiState`.
+* **Keyboard & IME Insets:** Every UI screen with input fields or scrollable content MUST ensure that software keyboard (IME) input does not cover text fields and that entered content remains visible above the keyboard. Use `Scaffold(contentWindowInsets = WindowInsets.safeDrawing)` along with `.consumeWindowInsets(innerPadding)`, `.imePadding()`, and `.verticalScroll(rememberScrollState())` so focused content is automatically scrolled and visible when the soft keyboard is open.
+* **Form Field Auto-Focus Navigation:** When a screen contains multiple form text fields, the software keyboard MUST auto-focus to the next field upon completing text entry in a field. Configure `KeyboardOptions` and `KeyboardActions` so pressing Next moves focus (`imeAction = ImeAction.Next`, `onNext = { focusManager.moveFocus(FocusDirection.Down) }`) and pressing Done on the final field clears focus and/or triggers the primary submit action (`imeAction = ImeAction.Done`, `onDone = { focusManager.clearFocus(); ... }`).
 * **Dependencies:** Never hardcode version numbers in `build.gradle.kts`. Always check and update `gradle/libs.versions.toml` first.
 * **Dependencies:** No hardcoded strings in Composables. Always add to `strings.xml`
 * **Previews:** Every stateless screen composable must include a `@Preview` function with mock state.

@@ -28,4 +28,18 @@
     <string name="biometric_setup_fingerprint_icon_desc">Fingerprint icon</string>
     <string name="biometric_setup_status_not_enrolled">Biometric authentication is not enrolled on this device. You can enroll in device settings or continue with Master Password.</string>
     <string name="biometric_setup_status_unsupported">Biometric hardware is not available on this device. You can continue with Master Password setup.</string>
+
+    <!-- Master Password Setup -->
+    <string name="master_password_setup_title">Set up your security</string>
+    <string name="master_password_setup_header_title">Create a master password</string>
+    <string name="master_password_setup_header_description">This will be used to unlock your vault if biometric login is unavailable.</string>
+    <string name="master_password_setup_field_password_label">Master password</string>
+    <string name="master_password_setup_field_confirm_label">Confirm master password</string>
+    <string name="master_password_setup_requirements_text">Use at least 12 characters with a mix of letters, numbers and symbols.</string>
+    <string name="master_password_setup_button_finish">Finish Setup</string>
+    <string name="master_password_setup_icon_lock_desc">Master password lock icon</string>
+    <string name="master_password_setup_icon_visibility_desc">Toggle password visibility</string>
+    <string name="master_password_setup_error_mismatch">Passwords do not match.</string>
+    <string name="master_password_setup_error_too_short">Master password must be at least 12 characters.</string>
+    <string name="master_password_setup_error_failed">Failed to set up master password. Please try again.</string>
 </resources>
