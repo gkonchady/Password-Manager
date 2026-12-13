@@ -11,7 +11,8 @@ interface VaultRepository {
 
     fun saveVaultSetup(
         wrappedVek: WrappedKeyEnvelope,
-        biometricWrappedVek: WrappedKeyEnvelope? = null
+        biometricWrappedVek: WrappedKeyEnvelope? = null,
+        vek: ByteArray? = null
     )
 
     suspend fun unlockWithMasterPassword(

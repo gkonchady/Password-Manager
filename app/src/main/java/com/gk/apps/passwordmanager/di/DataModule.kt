@@ -56,10 +56,13 @@ object DataModule {
     @Provides
     @Singleton
     fun provideCredentialRepository(
+        @ApplicationContext context: Context,
         cryptoManager: CryptoManager,
         sessionManager: SessionManager
     ): CredentialRepository = CredentialRepositoryImpl(
         cryptoManager = cryptoManager,
+        context = context,
+        sessionManager = sessionManager,
         getActiveVek = { sessionManager.activeVek }
     )
 }
