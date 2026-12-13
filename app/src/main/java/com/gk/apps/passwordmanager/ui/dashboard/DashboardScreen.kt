@@ -1,6 +1,15 @@
 package com.gk.apps.passwordmanager.ui.dashboard
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,11 +35,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Casino
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -38,6 +51,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,7 +65,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,6 +77,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -79,6 +94,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gk.apps.passwordmanager.R
 import com.gk.apps.passwordmanager.data.credential.Credential
 import com.gk.apps.passwordmanager.ui.generator.PasswordGeneratorBottomSheet
+import com.gk.apps.passwordmanager.ui.importing.ImportEvent
+import com.gk.apps.passwordmanager.ui.importing.ImportUiState
+import com.gk.apps.passwordmanager.ui.importing.ImportViewModel
 import com.gk.apps.passwordmanager.ui.theme.AccentPurple
 import com.gk.apps.passwordmanager.ui.theme.DarkBackground
 import com.gk.apps.passwordmanager.ui.theme.IconContainerDark
@@ -154,19 +172,31 @@ fun DashboardScreen(
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
         ) {
-            when (uiState.selectedTab) {
-                DashboardTab.VAULT -> VaultTabContent(
-                    uiState = uiState,
-                    onEvent = onEvent
-                )
-                DashboardTab.ADD_TO_VAULT -> AddToVaultTabContent(
-                    uiState = uiState,
-                    onEvent = onEvent
-                )
-                DashboardTab.IMPORT -> ImportTabContent(
-                    isDirty = uiState.isCurrentTabDirty,
-                    onDirtyChange = { isDirty -> onEvent(DashboardEvent.SetTabDirty(isDirty)) }
-                )
+            AnimatedContent(
+                targetState = uiState.selectedTab,
+                transitionSpec = {
+                    val isForward = targetState.ordinal > initialState.ordinal
+                    slideInHorizontally(
+                        initialOffsetX = { fullWidth -> if (isForward) fullWidth else -fullWidth },
+                        animationSpec = tween(300)
+                    ) togetherWith slideOutHorizontally(
+                        targetOffsetX = { fullWidth -> if (isForward) -fullWidth else fullWidth },
+                        animationSpec = tween(300)
+                    )
+                },
+                label = "DashboardTabTransition"
+            ) { tab ->
+                when (tab) {
+                    DashboardTab.VAULT -> VaultTabContent(
+                        uiState = uiState,
+                        onEvent = onEvent
+                    )
+                    DashboardTab.ADD_TO_VAULT -> AddToVaultTabContent(
+                        uiState = uiState,
+                        onEvent = onEvent
+                    )
+                    DashboardTab.IMPORT -> ImportTabContent()
+                }
             }
 
             uiState.pendingTabSwitch?.let {
@@ -299,13 +329,6 @@ private fun VaultTabContent(
                 fontWeight = FontWeight.Bold,
                 color = TextPrimary
             )
-            IconButton(onClick = {}) {
-                Icon(
-                    imageVector = Icons.Default.Settings,
-                    contentDescription = null,
-                    tint = TextPrimary
-                )
-            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -713,41 +736,303 @@ private fun AddToVaultTabContent(
 
 @Composable
 private fun ImportTabContent(
-    isDirty: Boolean,
-    onDirtyChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    importViewModel: ImportViewModel = hiltViewModel()
+) {
+    val importUiState by importViewModel.uiState.collectAsStateWithLifecycle()
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            importViewModel.onEvent(ImportEvent.StartImport(uri))
+        }
+    }
+
+    if (importUiState.isImporting) {
+        ImportingStateView(modifier = modifier)
+    } else {
+        ImportIdleStateView(
+            uiState = importUiState,
+            onImportCsvClick = { launcher.launch("*/*") },
+            onDismissNotification = { importViewModel.onEvent(ImportEvent.DismissNotification) },
+            modifier = modifier
+        )
+    }
+}
+
+@Composable
+private fun ImportingStateView(
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = stringResource(R.string.dashboard_tab_import),
+            text = stringResource(R.string.import_title),
             style = MaterialTheme.typography.headlineLarge,
-            color = TextPrimary
+            fontWeight = FontWeight.Bold,
+            color = TextPrimary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 32.dp),
+            textAlign = TextAlign.Start
         )
-        Spacer(modifier = Modifier.height(16.dp))
-        Card(
-            colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-            shape = RoundedCornerShape(16.dp)
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        CircularProgressIndicator(
+            color = AccentPurple,
+            strokeWidth = 4.dp,
+            modifier = Modifier.size(64.dp)
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(
+            text = stringResource(R.string.import_processing_title),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = TextPrimary,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = stringResource(R.string.import_processing_desc),
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+
+        Spacer(modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun ImportIdleStateView(
+    uiState: ImportUiState,
+    onImportCsvClick: () -> Unit,
+    onDismissNotification: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = stringResource(R.string.import_title),
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold,
+            color = TextPrimary,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        Surface(
+            modifier = Modifier.size(80.dp),
+            shape = CircleShape,
+            color = IconContainerDark
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Description,
+                    contentDescription = null,
+                    tint = AccentPurple,
+                    modifier = Modifier.size(40.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = stringResource(R.string.import_card_title),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = TextPrimary,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = stringResource(R.string.import_card_desc),
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 24.dp)
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Button(
+            onClick = onImportCsvClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = AccentPurple),
+            shape = RoundedCornerShape(12.dp)
         ) {
             Row(
-                modifier = Modifier
-                    .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Upload,
+                    contentDescription = null,
+                    tint = DarkBackground,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.import_button),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = DarkBackground
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        when {
+            uiState.successCount != null -> {
+                ImportSuccessCard(
+                    count = uiState.successCount,
+                    onDismiss = onDismissNotification
+                )
+            }
+            uiState.failureReason != null -> {
+                ImportFailureCard(
+                    reason = uiState.failureReason,
+                    onDismiss = onDismissNotification
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImportSuccessCard(
+    count: Int,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, Color(0xFF2E7D32), RoundedCornerShape(16.dp)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF142E1F))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = null,
+                tint = Color(0xFF4CAF50),
+                modifier = Modifier.size(36.dp)
+            )
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(
+                modifier = Modifier.weight(1f)
             ) {
                 Text(
-                    text = "Simulate Unsaved Form Changes",
-                    style = MaterialTheme.typography.bodyLarge,
+                    text = stringResource(R.string.import_success_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
                     color = TextPrimary
                 )
-                Switch(
-                    checked = isDirty,
-                    onCheckedChange = onDirtyChange
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.import_success_desc, count),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
+            }
+
+            IconButton(onClick = onDismiss) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.import_dismiss_desc),
+                    tint = TextSecondary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImportFailureCard(
+    reason: String,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, Color(0xFFC62828), RoundedCornerShape(16.dp)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF3B1B1D))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.Error,
+                contentDescription = null,
+                tint = Color(0xFFEF5350),
+                modifier = Modifier.size(36.dp)
+            )
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = stringResource(R.string.import_failure_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = reason,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
+            }
+
+            IconButton(onClick = onDismiss) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.import_dismiss_desc),
+                    tint = TextSecondary
                 )
             }
         }

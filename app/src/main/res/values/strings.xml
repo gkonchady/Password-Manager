@@ -107,4 +107,17 @@
     <string name="details_discard_confirm">Discard Changes</string>
     <string name="details_discard_cancel">Continue Editing</string>
     <string name="details_not_found">Credential not found</string>
+
+    <!-- CSV Import -->
+    <string name="import_title">Import</string>
+    <string name="import_card_title">Import from CSV</string>
+    <string name="import_card_desc">Add multiple entries to your vault from a CSV file.</string>
+    <string name="import_button">Import CSV</string>
+    <string name="import_processing_title">Importing...</string>
+    <string name="import_processing_desc">Please wait while we import your entries from the CSV file.</string>
+    <string name="import_success_title">Import successful</string>
+    <string name="import_success_desc">%1$d entries were added to your vault.</string>
+    <string name="import_failure_title">Import failed</string>
+    <string name="import_failure_desc">The file could not be processed. Check the format and try again.</string>
+    <string name="import_dismiss_desc">Dismiss notification</string>
 </resources>
