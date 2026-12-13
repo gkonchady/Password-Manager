@@ -62,13 +62,18 @@ class CredentialRepositoryImpl(
             return Result.failure(e)
         }
 
-        val entity = entityStorage[id] ?: return Result.success(null)
-        return try {
-            val decrypted = decryptEntity(entity, vek)
-            Result.success(decrypted)
-        } catch (e: Exception) {
-            Result.failure(e)
+        val entity = entityStorage[id]
+        if (entity != null) {
+            return try {
+                val decrypted = decryptEntity(entity, vek)
+                Result.success(decrypted)
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
         }
+
+        val fallback = _credentials.value.find { it.id == id }
+        return Result.success(fallback)
     }
 
     override suspend fun create(name: String, username: String, password: String): Result<Credential> {
@@ -108,11 +113,11 @@ class CredentialRepositoryImpl(
         }
 
         val existing = entityStorage[credential.id]
-            ?: return Result.failure(IllegalArgumentException("Credential not found: ${credential.id}"))
+        val originalCreatedAt = existing?.createdAt ?: credential.createdAt
 
         val now = System.currentTimeMillis()
         val updatedCredential = credential.copy(
-            createdAt = existing.createdAt, // Preserve original createdAt
+            createdAt = originalCreatedAt,
             updatedAt = now
         )
 
