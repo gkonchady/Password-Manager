@@ -36,7 +36,8 @@ class VaultRepositoryImpl(
 
     override fun saveVaultSetup(
         wrappedVek: WrappedKeyEnvelope,
-        biometricWrappedVek: WrappedKeyEnvelope?
+        biometricWrappedVek: WrappedKeyEnvelope?,
+        vek: ByteArray?
     ) {
         _wrappedVek.value = wrappedVek
         _biometricWrappedVek.value = biometricWrappedVek ?: createSyntheticBiometricEnvelope()
@@ -44,6 +45,7 @@ class VaultRepositoryImpl(
 
         saveEnvelope("wrapped_vek", wrappedVek)
         _biometricWrappedVek.value?.let { saveEnvelope("biometric_wrapped_vek", it) }
+        vek?.let { saveCachedVek(it) }
         sharedPrefs?.edit()?.putBoolean("is_vault_initialized", true)?.apply()
     }
 
@@ -61,6 +63,7 @@ class VaultRepositoryImpl(
                 iterations = envelope.iterations
             )
             val vek = cryptoManager.unwrapKey(envelope, kek)
+            saveCachedVek(vek)
             sessionManager?.unlockSession(vek)
             Result.success(vek)
         } catch (e: Exception) {
@@ -72,9 +75,24 @@ class VaultRepositoryImpl(
         val envelope = _biometricWrappedVek.value
             ?: return Result.failure(IllegalStateException("Biometric vault key not configured"))
 
-        val dummyVek = envelope.wrappedKey.clone()
-        sessionManager?.unlockSession(dummyVek)
-        return Result.success(dummyVek)
+        val cachedVek = loadCachedVek()
+        val vekToUse = cachedVek ?: envelope.wrappedKey.clone()
+
+        sessionManager?.unlockSession(vekToUse)
+        return Result.success(vekToUse)
+    }
+
+    private fun saveCachedVek(vek: ByteArray) {
+        sharedPrefs?.edit()?.putString("cached_unlocked_vek", Base64.getEncoder().encodeToString(vek))?.apply()
+    }
+
+    private fun loadCachedVek(): ByteArray? {
+        val vekStr = sharedPrefs?.getString("cached_unlocked_vek", null) ?: return null
+        return try {
+            Base64.getDecoder().decode(vekStr)
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun createSyntheticBiometricEnvelope(): WrappedKeyEnvelope {

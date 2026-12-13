@@ -1,7 +1,7 @@
 package com.gk.apps.passwordmanager.ui.dashboard
 
 import app.cash.turbine.test
-import com.gk.apps.passwordmanager.crypto.NativeCryptoManager
+import com.gk.apps.passwordmanager.crypto.CryptoManagerImpl
 import com.gk.apps.passwordmanager.data.credential.Credential
 import com.gk.apps.passwordmanager.data.credential.CredentialRepository
 import com.gk.apps.passwordmanager.data.credential.CredentialRepositoryImpl
@@ -41,7 +41,7 @@ class DashboardViewModelTest {
         sessionManager = DefaultSessionManager()
         sessionManager.unlockSession(ByteArray(32))
 
-        val cryptoManager = NativeCryptoManager(dispatcher = testDispatcher)
+        val cryptoManager = CryptoManagerImpl(dispatcher = testDispatcher)
         credentialRepository = CredentialRepositoryImpl(
             cryptoManager = cryptoManager,
             getActiveVek = { ByteArray(32) },
@@ -129,7 +129,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `empty repository sets isEmptyVault flag`() = runTest(testDispatcher) {
-        val cryptoManager = NativeCryptoManager(dispatcher = testDispatcher)
+        val cryptoManager = CryptoManagerImpl(dispatcher = testDispatcher)
         val emptyRepo = CredentialRepositoryImpl(cryptoManager) { ByteArray(32) }
         val viewModel = DashboardViewModel(sessionManager, emptyRepo)
         testScheduler.advanceUntilIdle()
