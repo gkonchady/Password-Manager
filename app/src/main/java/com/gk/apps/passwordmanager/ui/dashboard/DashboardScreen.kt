@@ -93,6 +93,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun DashboardRoute(
     onNavigateToLogin: () -> Unit,
+    onNavigateToCredentialDetails: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
@@ -105,7 +106,7 @@ fun DashboardRoute(
             when (effect) {
                 DashboardSideEffect.NavigateToLogin -> onNavigateToLogin()
                 is DashboardSideEffect.NavigateToCredentialDetails -> {
-                    // Placeholder for detail navigation when details route is added
+                    onNavigateToCredentialDetails(effect.credentialId)
                 }
                 is DashboardSideEffect.ShowSnackbar -> {
                     snackbarHostState.showSnackbar(effect.message)

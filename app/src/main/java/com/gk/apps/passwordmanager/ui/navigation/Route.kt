@@ -20,4 +20,7 @@ sealed interface Route {
 
     @Serializable
     object VaultDashboard : Route
+
+    @Serializable
+    data class CredentialDetails(val credentialId: String) : Route
 }
