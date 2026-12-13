@@ -95,4 +95,16 @@
     <string name="generator_use_password_button">Use Password</string>
     <string name="generator_copy_desc">Copy password</string>
     <string name="generator_close_desc">Close password generator</string>
+
+    <!-- Vault Details & Edit Credential -->
+    <string name="details_edit_button">Edit</string>
+    <string name="details_save_button">Save</string>
+    <string name="details_copy_field">Copy %1$s</string>
+    <string name="details_copied_toast">%1$s copied to clipboard</string>
+    <string name="details_update_success">Credential updated</string>
+    <string name="details_discard_title">Discard unsaved changes?</string>
+    <string name="details_discard_msg">You have unsaved changes. Are you sure you want to discard them?</string>
+    <string name="details_discard_confirm">Discard Changes</string>
+    <string name="details_discard_cancel">Continue Editing</string>
+    <string name="details_not_found">Credential not found</string>
 </resources>
