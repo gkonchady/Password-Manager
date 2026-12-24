@@ -12,7 +12,9 @@ data class CredentialDetailsUiState(
     val isEditMode: Boolean = false,
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
+    val isDeleting: Boolean = false,
     val hasUnsavedChangesDialog: Boolean = false,
+    val hasDeleteConfirmationDialog: Boolean = false,
     val errorMessage: String? = null
 ) {
     val isDirty: Boolean

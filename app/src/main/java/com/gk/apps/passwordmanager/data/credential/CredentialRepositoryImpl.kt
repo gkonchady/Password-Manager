@@ -161,6 +161,23 @@ class CredentialRepositoryImpl(
         }
     }
 
+    override suspend fun delete(id: String): Result<Unit> {
+        val vek = try {
+            requireUnlockedVek()
+        } catch (e: Exception) {
+            return Result.failure(e)
+        }
+
+        return try {
+            entityStorage.remove(id)
+            removeEntityFromPrefs(id)
+            updateCredentialsFlow(vek)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     fun clearOnLock() {
         _credentials.value = emptyList()
     }
@@ -188,6 +205,21 @@ class CredentialRepositoryImpl(
             putString("entity_${entity.id}_iv", Base64.getEncoder().encodeToString(entity.iv))
             putLong("entity_${entity.id}_created_at", entity.createdAt)
             putLong("entity_${entity.id}_updated_at", entity.updatedAt)
+            apply()
+        }
+    }
+
+    private fun removeEntityFromPrefs(id: String) {
+        val prefs = sharedPrefs ?: return
+        val currentIdsStr = prefs.getString("credential_ids", "") ?: ""
+        val idsList = currentIdsStr.split(",").filter { it.isNotBlank() && it != id }
+
+        prefs.edit().apply {
+            putString("credential_ids", idsList.joinToString(","))
+            remove("entity_${id}_ciphertext")
+            remove("entity_${id}_iv")
+            remove("entity_${id}_created_at")
+            remove("entity_${id}_updated_at")
             apply()
         }
     }

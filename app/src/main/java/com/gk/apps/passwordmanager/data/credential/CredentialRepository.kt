@@ -8,4 +8,5 @@ interface CredentialRepository {
     suspend fun create(name: String, username: String, password: String): Result<Credential>
     suspend fun update(credential: Credential): Result<Credential>
     suspend fun insertBatch(credentialsList: List<Credential>): Result<List<Credential>>
+    suspend fun delete(id: String): Result<Unit>
 }

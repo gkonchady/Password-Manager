@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.lifecycle.SavedStateHandle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -112,12 +113,20 @@ import kotlinx.coroutines.launch
 fun DashboardRoute(
     onNavigateToLogin: () -> Unit,
     onNavigateToCredentialDetails: (String) -> Unit = {},
+    savedStateHandle: SavedStateHandle? = null,
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val clipboardManager = LocalClipboardManager.current
+
+    LaunchedEffect(savedStateHandle) {
+        val message: String? = savedStateHandle?.remove("dashboard_snackbar_message")
+        if (!message.isNullOrEmpty()) {
+            snackbarHostState.showSnackbar(message)
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.sideEffects.collect { effect ->
