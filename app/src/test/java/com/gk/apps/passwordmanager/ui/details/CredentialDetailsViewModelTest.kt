@@ -175,4 +175,33 @@ class CredentialDetailsViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test
+    fun `ClickDeleteCredential displays delete confirmation dialog`() = runTest(testDispatcher) {
+        val savedStateHandle = SavedStateHandle(mapOf("credentialId" to "1"))
+        val viewModel = CredentialDetailsViewModel(savedStateHandle, credentialRepository, sessionManager)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.onEvent(CredentialDetailsEvent.ClickDeleteCredential)
+        assertTrue(viewModel.uiState.value.hasDeleteConfirmationDialog)
+    }
+
+    @Test
+    fun `ConfirmDeleteCredential deletes item and emits NavigateBackWithSnackbar`() = runTest(testDispatcher) {
+        val savedStateHandle = SavedStateHandle(mapOf("credentialId" to "1"))
+        val viewModel = CredentialDetailsViewModel(savedStateHandle, credentialRepository, sessionManager)
+        testScheduler.advanceUntilIdle()
+
+        viewModel.sideEffects.test {
+            viewModel.onEvent(CredentialDetailsEvent.ClickDeleteCredential)
+            viewModel.onEvent(CredentialDetailsEvent.ConfirmDeleteCredential)
+            testScheduler.advanceUntilIdle()
+
+            assertFalse(viewModel.uiState.value.hasDeleteConfirmationDialog)
+            assertFalse(viewModel.uiState.value.isDeleting)
+
+            assertEquals(CredentialDetailsSideEffect.NavigateBackWithSnackbar("Credential deleted"), awaitItem())
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }

@@ -1,6 +1,7 @@
 package com.gk.apps.passwordmanager.ui.details
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -50,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -77,6 +80,7 @@ import com.gk.apps.passwordmanager.ui.theme.TextSecondary
 @Composable
 fun CredentialDetailsRoute(
     onNavigateBack: () -> Unit,
+    onNavigateBackWithSnackbar: (String) -> Unit = { onNavigateBack() },
     modifier: Modifier = Modifier,
     viewModel: CredentialDetailsViewModel = hiltViewModel()
 ) {
@@ -88,6 +92,9 @@ fun CredentialDetailsRoute(
         viewModel.sideEffects.collect { effect ->
             when (effect) {
                 CredentialDetailsSideEffect.NavigateBack -> onNavigateBack()
+                is CredentialDetailsSideEffect.NavigateBackWithSnackbar -> {
+                    onNavigateBackWithSnackbar(effect.message)
+                }
                 is CredentialDetailsSideEffect.CopyToClipboard -> {
                     clipboardManager.setText(AnnotatedString(effect.text))
                 }
@@ -101,9 +108,9 @@ fun CredentialDetailsRoute(
     CredentialDetailsScreen(
         uiState = uiState,
         onEvent = viewModel::onEvent,
+        modifier = modifier,
         onNavigateBack = onNavigateBack,
-        snackbarHostState = snackbarHostState,
-        modifier = modifier
+        snackbarHostState = snackbarHostState
     )
 }
 
@@ -158,6 +165,13 @@ fun CredentialDetailsScreen(
                 DiscardChangesDialog(
                     onConfirm = { onEvent(CredentialDetailsEvent.ConfirmDiscardChanges) },
                     onDismiss = { onEvent(CredentialDetailsEvent.DismissDiscardDialog) }
+                )
+            }
+
+            if (uiState.hasDeleteConfirmationDialog) {
+                DeleteConfirmationDialog(
+                    onConfirm = { onEvent(CredentialDetailsEvent.ConfirmDeleteCredential) },
+                    onDismiss = { onEvent(CredentialDetailsEvent.DismissDeleteDialog) }
                 )
             }
         }
@@ -339,7 +353,7 @@ private fun CredentialDetailsFormContent(
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        // Bottom Action Button (Edit in Details Mode, Save in Edit Mode)
+        // Primary Action Button (Edit in Details Mode, Save in Edit Mode)
         val buttonText = if (uiState.isEditMode) {
             stringResource(R.string.details_save_button)
         } else {
@@ -349,7 +363,7 @@ private fun CredentialDetailsFormContent(
         val isButtonEnabled = if (uiState.isEditMode) {
             uiState.isDirty && uiState.isValid && !uiState.isSaving
         } else {
-            true
+            !uiState.isDeleting
         }
 
         Button(
@@ -376,6 +390,29 @@ private fun CredentialDetailsFormContent(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = DarkBackground
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Delete Button below Edit/Save
+        OutlinedButton(
+            onClick = {
+                focusManager.clearFocus()
+                onEvent(CredentialDetailsEvent.ClickDeleteCredential)
+            },
+            enabled = !uiState.isSaving && !uiState.isDeleting,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            border = BorderStroke(1.dp, Color(0xFFEF5350)),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.details_delete_button),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFFEF5350)
             )
         }
     }
@@ -454,6 +491,50 @@ private fun DiscardChangesDialog(
             TextButton(onClick = onDismiss) {
                 Text(
                     text = stringResource(R.string.details_discard_cancel),
+                    color = AccentPurple
+                )
+            }
+        },
+        containerColor = SurfaceDark,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun DeleteConfirmationDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.details_delete_dialog_title),
+                color = TextPrimary
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(R.string.details_delete_dialog_msg),
+                color = TextSecondary
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF5350))
+            ) {
+                Text(
+                    text = stringResource(R.string.details_delete_dialog_confirm),
+                    color = TextPrimary
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = stringResource(R.string.details_delete_dialog_cancel),
                     color = AccentPurple
                 )
             }

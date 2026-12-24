@@ -125,12 +125,13 @@ fun AppNavigation(
                 }
             )
         }
-        composable<Route.VaultDashboard> {
+        composable<Route.VaultDashboard> { backStackEntry ->
             val isBiometricAvailable = remember {
                 biometricPreferenceRepository.isBiometricEnabled.value &&
                         biometricHardwareHelper.getBiometricStatus() == BiometricHardwareStatus.AVAILABLE
             }
             DashboardRoute(
+                savedStateHandle = backStackEntry.savedStateHandle,
                 onNavigateToLogin = {
                     val targetRoute: Any = if (isBiometricAvailable) Route.BiometricLogin else Route.MasterPasswordLogin
                     navController.navigate(targetRoute) {
@@ -145,6 +146,12 @@ fun AppNavigation(
         composable<Route.CredentialDetails> {
             com.gk.apps.passwordmanager.ui.details.CredentialDetailsRoute(
                 onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onNavigateBackWithSnackbar = { message ->
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("dashboard_snackbar_message", message)
                     navController.popBackStack()
                 }
             )

@@ -58,6 +58,9 @@ class CredentialDetailsViewModel @Inject constructor(
             is CredentialDetailsEvent.CopyUsername -> handleCopyField(_uiState.value.editUsername, "Username")
             is CredentialDetailsEvent.CopyPassword -> handleCopyField(_uiState.value.editPassword, "Password")
             is CredentialDetailsEvent.SaveCredential -> handleSaveCredential()
+            is CredentialDetailsEvent.ClickDeleteCredential -> _uiState.update { it.copy(hasDeleteConfirmationDialog = true) }
+            is CredentialDetailsEvent.ConfirmDeleteCredential -> handleConfirmDeleteCredential()
+            is CredentialDetailsEvent.DismissDeleteDialog -> _uiState.update { it.copy(hasDeleteConfirmationDialog = false) }
             is CredentialDetailsEvent.OnBackClicked -> handleOnBackClicked()
             is CredentialDetailsEvent.ConfirmDiscardChanges -> handleConfirmDiscardChanges()
             is CredentialDetailsEvent.DismissDiscardDialog -> _uiState.update { it.copy(hasUnsavedChangesDialog = false) }
@@ -153,6 +156,28 @@ class CredentialDetailsViewModel @Inject constructor(
                 onFailure = { error ->
                     _uiState.update { it.copy(isSaving = false) }
                     val msg = error.localizedMessage ?: "Failed to update credential"
+                    _sideEffects.send(CredentialDetailsSideEffect.ShowSnackbar(msg))
+                }
+            )
+        }
+    }
+
+    private fun handleConfirmDeleteCredential() {
+        val id = _uiState.value.credentialId
+        if (id.isEmpty() || _uiState.value.isDeleting) return
+
+        _uiState.update { it.copy(hasDeleteConfirmationDialog = false, isDeleting = true) }
+
+        viewModelScope.launch {
+            val result = credentialRepository.delete(id)
+            result.fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isDeleting = false) }
+                    _sideEffects.send(CredentialDetailsSideEffect.NavigateBackWithSnackbar("Credential deleted"))
+                },
+                onFailure = { error ->
+                    _uiState.update { it.copy(isDeleting = false) }
+                    val msg = error.localizedMessage ?: "Failed to delete credential. Please try again."
                     _sideEffects.send(CredentialDetailsSideEffect.ShowSnackbar(msg))
                 }
             )

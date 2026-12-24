@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -60,6 +61,21 @@ class CredentialRepositoryTest {
         val retrieved = repository.getById(created.id).getOrThrow()
         assertNotNull(retrieved)
         assertEquals("NewPass456!", retrieved?.password)
+    }
+
+    @Test
+    fun `delete removes credential from entity storage and credentials flow`() = runTest(testDispatcher) {
+        val repository = CredentialRepositoryImpl(cryptoManager) { activeVekSupplier() }
+
+        val created = repository.create("Netflix", "user@netflix.com", "SecretPass123!").getOrThrow()
+        assertEquals(1, repository.inspectEntityStorage().size)
+
+        val deleteResult = repository.delete(created.id)
+        assertTrue(deleteResult.isSuccess)
+
+        assertTrue(repository.inspectEntityStorage().isEmpty())
+        val retrieved = repository.getById(created.id).getOrThrow()
+        assertNull(retrieved)
     }
 
     @Test

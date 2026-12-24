@@ -8,6 +8,9 @@ sealed interface CredentialDetailsEvent {
     object TogglePasswordVisibility : CredentialDetailsEvent
     object ToggleEditMode : CredentialDetailsEvent
     object SaveCredential : CredentialDetailsEvent
+    object ClickDeleteCredential : CredentialDetailsEvent
+    object ConfirmDeleteCredential : CredentialDetailsEvent
+    object DismissDeleteDialog : CredentialDetailsEvent
     object CopyName : CredentialDetailsEvent
     object CopyUsername : CredentialDetailsEvent
     object CopyPassword : CredentialDetailsEvent
