@@ -64,4 +64,14 @@
     <string name="dashboard_unsaved_changes_message">You have unsaved changes. Are you sure you want to switch tabs and discard them?</string>
     <string name="dashboard_unsaved_changes_confirm">Discard</string>
     <string name="dashboard_unsaved_changes_cancel">Cancel</string>
+
+    <!-- Vault Search & Empty State -->
+    <string name="dashboard_search_placeholder">Search vault...</string>
+    <string name="dashboard_clear_search_desc">Clear search</string>
+    <string name="dashboard_empty_vault_title">Your vault is empty</string>
+    <string name="dashboard_empty_vault_desc">Add your first credential or import from CSV to get started.</string>
+    <string name="dashboard_empty_add_button">Add Credential</string>
+    <string name="dashboard_empty_import_button">Import Credentials</string>
+    <string name="dashboard_no_match_title">No matching results</string>
+    <string name="dashboard_no_match_desc">No credentials match \"%1$s\".</string>
 </resources>
