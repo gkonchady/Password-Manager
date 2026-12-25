@@ -109,6 +109,16 @@ fun AppNavigation(
                     navController.navigate(targetRoute) {
                         popUpTo<Route.VaultDashboard> { inclusive = true }
                     }
+                },
+                onNavigateToCredentialDetails = { id ->
+                    navController.navigate(Route.CredentialDetails(id))
+                }
+            )
+        }
+        composable<Route.CredentialDetails> {
+            com.gk.apps.passwordmanager.ui.details.CredentialDetailsRoute(
+                onNavigateBack = {
+                    navController.popBackStack()
                 }
             )
         }
