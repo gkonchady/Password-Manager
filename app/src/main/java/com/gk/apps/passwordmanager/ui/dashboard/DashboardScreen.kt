@@ -18,19 +18,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,17 +49,28 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -59,6 +78,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gk.apps.passwordmanager.R
 import com.gk.apps.passwordmanager.data.credential.Credential
+import com.gk.apps.passwordmanager.ui.generator.PasswordGeneratorBottomSheet
 import com.gk.apps.passwordmanager.ui.theme.AccentPurple
 import com.gk.apps.passwordmanager.ui.theme.DarkBackground
 import com.gk.apps.passwordmanager.ui.theme.IconContainerDark
@@ -67,7 +87,9 @@ import com.gk.apps.passwordmanager.ui.theme.PrimaryPurple
 import com.gk.apps.passwordmanager.ui.theme.SurfaceDark
 import com.gk.apps.passwordmanager.ui.theme.TextPrimary
 import com.gk.apps.passwordmanager.ui.theme.TextSecondary
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardRoute(
     onNavigateToLogin: () -> Unit,
@@ -75,6 +97,8 @@ fun DashboardRoute(
     viewModel: DashboardViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val clipboardManager = LocalClipboardManager.current
 
     LaunchedEffect(Unit) {
         viewModel.sideEffects.collect { effect ->
@@ -83,6 +107,12 @@ fun DashboardRoute(
                 is DashboardSideEffect.NavigateToCredentialDetails -> {
                     // Placeholder for detail navigation when details route is added
                 }
+                is DashboardSideEffect.ShowSnackbar -> {
+                    snackbarHostState.showSnackbar(effect.message)
+                }
+                is DashboardSideEffect.CopyToClipboard -> {
+                    clipboardManager.setText(AnnotatedString(effect.text))
+                }
             }
         }
     }
@@ -90,20 +120,26 @@ fun DashboardRoute(
     DashboardScreen(
         uiState = uiState,
         onEvent = viewModel::onEvent,
+        snackbarHostState = snackbarHostState,
         modifier = modifier
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     uiState: DashboardUiState,
     onEvent: (DashboardEvent) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
+    val scope = rememberCoroutineScope()
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = DarkBackground,
         contentWindowInsets = WindowInsets.safeDrawing,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             DashboardBottomBar(
                 selectedTab = uiState.selectedTab,
@@ -123,8 +159,8 @@ fun DashboardScreen(
                     onEvent = onEvent
                 )
                 DashboardTab.ADD_TO_VAULT -> AddToVaultTabContent(
-                    isDirty = uiState.isCurrentTabDirty,
-                    onDirtyChange = { isDirty -> onEvent(DashboardEvent.SetTabDirty(isDirty)) }
+                    uiState = uiState,
+                    onEvent = onEvent
                 )
                 DashboardTab.IMPORT -> ImportTabContent(
                     isDirty = uiState.isCurrentTabDirty,
@@ -136,6 +172,18 @@ fun DashboardScreen(
                 UnsavedChangesDialog(
                     onConfirm = { onEvent(DashboardEvent.ConfirmTabSwitch) },
                     onDismiss = { onEvent(DashboardEvent.DismissTabSwitchDialog) }
+                )
+            }
+
+            if (uiState.isGeneratorSheetOpen) {
+                PasswordGeneratorBottomSheet(
+                    onDismissRequest = { onEvent(DashboardEvent.ClosePasswordGenerator) },
+                    onPasswordSelected = { password ->
+                        onEvent(DashboardEvent.OnGeneratedPasswordSelected(password))
+                    },
+                    onShowSnackbar = { message ->
+                        scope.launch { snackbarHostState.showSnackbar(message) }
+                    }
                 )
             }
         }
@@ -512,43 +560,152 @@ private fun CredentialRow(
 
 @Composable
 private fun AddToVaultTabContent(
-    isDirty: Boolean,
-    onDirtyChange: (Boolean) -> Unit,
+    uiState: DashboardUiState,
+    onEvent: (DashboardEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val focusManager = LocalFocusManager.current
+
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState())
     ) {
         Text(
-            text = stringResource(R.string.dashboard_tab_add_to_vault),
+            text = stringResource(R.string.add_credential_title),
             style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold,
+            color = TextPrimary,
+            modifier = Modifier.padding(vertical = 8.dp)
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = stringResource(R.string.add_credential_name_label),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Medium,
             color = TextPrimary
         )
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedTextField(
+            value = uiState.addName,
+            onValueChange = { onEvent(DashboardEvent.UpdateAddName(it)) },
+            placeholder = { Text(stringResource(R.string.add_credential_name_placeholder), color = TextSecondary) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = SurfaceDark,
+                unfocusedContainerColor = SurfaceDark,
+                focusedBorderColor = PrimaryPurple,
+                unfocusedBorderColor = IconContainerDark
+            )
+        )
+
         Spacer(modifier = Modifier.height(16.dp))
-        Card(
-            colors = CardDefaults.cardColors(containerColor = SurfaceDark),
-            shape = RoundedCornerShape(16.dp)
+
+        Text(
+            text = stringResource(R.string.add_credential_username_label),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Medium,
+            color = TextPrimary
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedTextField(
+            value = uiState.addUsername,
+            onValueChange = { onEvent(DashboardEvent.UpdateAddUsername(it)) },
+            placeholder = { Text(stringResource(R.string.add_credential_username_placeholder), color = TextSecondary) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = SurfaceDark,
+                unfocusedContainerColor = SurfaceDark,
+                focusedBorderColor = PrimaryPurple,
+                unfocusedBorderColor = IconContainerDark
+            )
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = stringResource(R.string.add_credential_password_label),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Medium,
+            color = TextPrimary
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedTextField(
+            value = uiState.addPassword,
+            onValueChange = { onEvent(DashboardEvent.UpdateAddPassword(it)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            visualTransformation = if (uiState.isAddPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            trailingIcon = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { onEvent(DashboardEvent.ToggleAddPasswordVisibility) }) {
+                        Icon(
+                            imageVector = if (uiState.isAddPasswordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = null,
+                            tint = TextSecondary
+                        )
+                    }
+                    IconButton(onClick = { onEvent(DashboardEvent.OpenPasswordGenerator) }) {
+                        Icon(
+                            imageVector = Icons.Default.Casino,
+                            contentDescription = stringResource(R.string.generator_title),
+                            tint = AccentPurple
+                        )
+                    }
+                }
+            },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(
+                onDone = {
+                    focusManager.clearFocus()
+                    if (uiState.isAddFormValid && !uiState.isSavingCredential) {
+                        onEvent(DashboardEvent.SaveCredential)
+                    }
+                }
+            ),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = SurfaceDark,
+                unfocusedContainerColor = SurfaceDark,
+                focusedBorderColor = PrimaryPurple,
+                unfocusedBorderColor = IconContainerDark
+            )
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        Button(
+            onClick = {
+                focusManager.clearFocus()
+                onEvent(DashboardEvent.SaveCredential)
+            },
+            enabled = uiState.isAddFormValid && !uiState.isSavingCredential,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = PrimaryPurple,
+                disabledContainerColor = PrimaryPurple.copy(alpha = 0.4f)
+            ),
+            shape = RoundedCornerShape(12.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "Simulate Unsaved Form Changes",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = TextPrimary
-                )
-                Switch(
-                    checked = isDirty,
-                    onCheckedChange = onDirtyChange
-                )
-            }
+            Text(
+                text = stringResource(R.string.add_credential_save_button),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
         }
     }
 }

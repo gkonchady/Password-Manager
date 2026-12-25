@@ -1,6 +1,6 @@
 package com.gk.apps.passwordmanager.data.credential
 
-import com.gk.apps.passwordmanager.crypto.NativeCryptoManager
+import com.gk.apps.passwordmanager.crypto.CryptoManagerImpl
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -15,13 +15,13 @@ import org.junit.Test
 class CredentialRepositoryTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private lateinit var cryptoManager: NativeCryptoManager
+    private lateinit var cryptoManager: CryptoManagerImpl
     private lateinit var vek: ByteArray
     private var activeVekSupplier: () -> ByteArray? = { vek }
 
     @Before
     fun setUp() {
-        cryptoManager = NativeCryptoManager(dispatcher = testDispatcher)
+        cryptoManager = CryptoManagerImpl(dispatcher = testDispatcher)
         vek = cryptoManager.generateVek()
     }
 

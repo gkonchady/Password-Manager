@@ -2,7 +2,7 @@ package com.gk.apps.passwordmanager.ui.masterpasswordlogin
 
 import app.cash.turbine.test
 import com.gk.apps.passwordmanager.crypto.CryptoPolicy
-import com.gk.apps.passwordmanager.crypto.NativeCryptoManager
+import com.gk.apps.passwordmanager.crypto.CryptoManagerImpl
 import com.gk.apps.passwordmanager.data.vault.VaultRepositoryImpl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,14 +21,14 @@ import org.junit.Test
 class MasterPasswordLoginViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private lateinit var cryptoManager: NativeCryptoManager
+    private lateinit var cryptoManager: CryptoManagerImpl
     private lateinit var vaultRepository: VaultRepositoryImpl
     private val correctPassword = "ValidMasterPassword123!"
 
     @Before
     fun setUp() = runTest(testDispatcher) {
         Dispatchers.setMain(testDispatcher)
-        cryptoManager = NativeCryptoManager(dispatcher = testDispatcher)
+        cryptoManager = CryptoManagerImpl(dispatcher = testDispatcher)
         vaultRepository = VaultRepositoryImpl()
 
         val salt = cryptoManager.generateSalt()

@@ -1,7 +1,7 @@
 package com.gk.apps.passwordmanager.di
 
 import com.gk.apps.passwordmanager.crypto.CryptoManager
-import com.gk.apps.passwordmanager.crypto.NativeCryptoManager
+import com.gk.apps.passwordmanager.crypto.CryptoManagerImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -17,5 +17,5 @@ object CryptoModule {
     @Singleton
     fun provideCryptoManager(
         @DefaultDispatcher dispatcher: CoroutineDispatcher
-    ): CryptoManager = NativeCryptoManager(dispatcher = dispatcher)
+    ): CryptoManager = CryptoManagerImpl(dispatcher = dispatcher)
 }

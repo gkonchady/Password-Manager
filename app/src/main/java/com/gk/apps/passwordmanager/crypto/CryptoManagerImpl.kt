@@ -15,7 +15,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
-class NativeCryptoManager(
+class CryptoManagerImpl(
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default
 ) : CryptoManager {
 

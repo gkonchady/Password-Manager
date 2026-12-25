@@ -80,6 +80,14 @@ class DashboardViewModel @Inject constructor(
             is DashboardEvent.ClickCredential -> handleClickCredential(event.credentialId)
             is DashboardEvent.ClickAddCredential -> handleSelectTab(DashboardTab.ADD_TO_VAULT)
             is DashboardEvent.ClickImportCredentials -> handleSelectTab(DashboardTab.IMPORT)
+            is DashboardEvent.UpdateAddName -> handleUpdateAddName(event.name)
+            is DashboardEvent.UpdateAddUsername -> handleUpdateAddUsername(event.username)
+            is DashboardEvent.UpdateAddPassword -> handleUpdateAddPassword(event.password)
+            is DashboardEvent.ToggleAddPasswordVisibility -> handleToggleAddPasswordVisibility()
+            is DashboardEvent.SaveCredential -> handleSaveCredential()
+            is DashboardEvent.OpenPasswordGenerator -> handleOpenPasswordGenerator()
+            is DashboardEvent.ClosePasswordGenerator -> handleClosePasswordGenerator()
+            is DashboardEvent.OnGeneratedPasswordSelected -> handleOnGeneratedPasswordSelected(event.password)
         }
     }
 
@@ -125,5 +133,88 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             _sideEffects.send(DashboardSideEffect.NavigateToCredentialDetails(credentialId))
         }
+    }
+
+    private fun handleUpdateAddName(name: String) {
+        _uiState.update { state ->
+            val newState = state.copy(addName = name)
+            newState.copy(isCurrentTabDirty = isAddFormDirty(newState))
+        }
+    }
+
+    private fun handleUpdateAddUsername(username: String) {
+        _uiState.update { state ->
+            val newState = state.copy(addUsername = username)
+            newState.copy(isCurrentTabDirty = isAddFormDirty(newState))
+        }
+    }
+
+    private fun handleUpdateAddPassword(password: String) {
+        _uiState.update { state ->
+            val newState = state.copy(addPassword = password)
+            newState.copy(isCurrentTabDirty = isAddFormDirty(newState))
+        }
+    }
+
+    private fun handleToggleAddPasswordVisibility() {
+        _uiState.update { it.copy(isAddPasswordVisible = !it.isAddPasswordVisible) }
+    }
+
+    private fun handleOpenPasswordGenerator() {
+        _uiState.update { it.copy(isGeneratorSheetOpen = true) }
+    }
+
+    private fun handleClosePasswordGenerator() {
+        _uiState.update { it.copy(isGeneratorSheetOpen = false) }
+    }
+
+    private fun handleOnGeneratedPasswordSelected(password: String) {
+        _uiState.update { state ->
+            val newState = state.copy(
+                addPassword = password,
+                isGeneratorSheetOpen = false
+            )
+            newState.copy(isCurrentTabDirty = isAddFormDirty(newState))
+        }
+    }
+
+    private fun handleSaveCredential() {
+        val currentState = _uiState.value
+        if (!currentState.isAddFormValid || currentState.isSavingCredential) return
+
+        _uiState.update { it.copy(isSavingCredential = true) }
+
+        viewModelScope.launch {
+            val result = credentialRepository.create(
+                name = currentState.addName,
+                username = currentState.addUsername,
+                password = currentState.addPassword
+            )
+
+            result.fold(
+                onSuccess = {
+                    _uiState.update { state ->
+                        state.copy(
+                            addName = "",
+                            addUsername = "",
+                            addPassword = "",
+                            isSavingCredential = false,
+                            isCurrentTabDirty = false,
+                            selectedTab = DashboardTab.VAULT
+                        )
+                    }
+                    _sideEffects.send(DashboardSideEffect.ShowSnackbar("Credential saved to Vault"))
+                },
+                onFailure = { error ->
+                    _uiState.update { it.copy(isSavingCredential = false) }
+                    val errorMsg = error.message ?: "Failed to save credential"
+                    _sideEffects.send(DashboardSideEffect.ShowSnackbar(errorMsg))
+                }
+            )
+        }
+    }
+
+    private fun isAddFormDirty(state: DashboardUiState): Boolean {
+        return state.addName.isNotEmpty() || state.addUsername.isNotEmpty() || state.addPassword.isNotEmpty()
     }
 }

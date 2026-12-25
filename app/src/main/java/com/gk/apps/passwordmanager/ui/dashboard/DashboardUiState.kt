@@ -10,5 +10,14 @@ data class DashboardUiState(
     val searchQuery: String = "",
     val credentials: List<Credential> = emptyList(),
     val isEmptyVault: Boolean = false,
-    val isNoMatch: Boolean = false
-)
+    val isNoMatch: Boolean = false,
+    val addName: String = "",
+    val addUsername: String = "",
+    val addPassword: String = "",
+    val isAddPasswordVisible: Boolean = false,
+    val isSavingCredential: Boolean = false,
+    val isGeneratorSheetOpen: Boolean = false
+) {
+    val isAddFormValid: Boolean
+        get() = addName.isNotBlank() && addUsername.isNotBlank() && addPassword.isNotEmpty()
+}

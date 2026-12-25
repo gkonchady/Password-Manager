@@ -1,10 +1,12 @@
 package com.gk.apps.passwordmanager.ui.masterpasswordsetup
 
 import app.cash.turbine.test
-import com.gk.apps.passwordmanager.crypto.NativeCryptoManager
+import com.gk.apps.passwordmanager.crypto.CryptoManagerImpl
 import com.gk.apps.passwordmanager.data.biometric.SyntheticBiometricPreferenceRepository
 import com.gk.apps.passwordmanager.data.onboarding.OnboardingRepositoryImpl
 import com.gk.apps.passwordmanager.data.vault.VaultRepositoryImpl
+import com.gk.apps.passwordmanager.session.DefaultSessionManager
+import com.gk.apps.passwordmanager.session.SessionManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -23,18 +25,20 @@ import org.junit.Test
 class MasterPasswordSetupViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private lateinit var cryptoManager: NativeCryptoManager
+    private lateinit var cryptoManager: CryptoManagerImpl
     private lateinit var biometricPreferenceRepository: SyntheticBiometricPreferenceRepository
     private lateinit var onboardingRepository: OnboardingRepositoryImpl
     private lateinit var vaultRepository: VaultRepositoryImpl
+    private lateinit var sessionManager: SessionManager
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        cryptoManager = NativeCryptoManager(dispatcher = testDispatcher)
+        cryptoManager = CryptoManagerImpl(dispatcher = testDispatcher)
         biometricPreferenceRepository = SyntheticBiometricPreferenceRepository(initialEnabled = true)
         onboardingRepository = OnboardingRepositoryImpl(initialCompleted = false)
-        vaultRepository = VaultRepositoryImpl()
+        sessionManager = DefaultSessionManager()
+        vaultRepository = VaultRepositoryImpl(sessionManager = sessionManager)
     }
 
     @After
@@ -45,7 +49,7 @@ class MasterPasswordSetupViewModelTest {
     @Test
     fun `initial uiState has empty fields and isValid is false`() = runTest {
         val viewModel = MasterPasswordSetupViewModel(
-            cryptoManager, biometricPreferenceRepository, onboardingRepository, vaultRepository
+            cryptoManager, biometricPreferenceRepository, onboardingRepository, vaultRepository, sessionManager
         )
         assertFalse(viewModel.uiState.value.isValid)
         assertFalse(viewModel.uiState.value.isMinLengthSatisfied)
@@ -55,7 +59,7 @@ class MasterPasswordSetupViewModelTest {
     @Test
     fun `password under 12 characters keeps isValid false`() = runTest {
         val viewModel = MasterPasswordSetupViewModel(
-            cryptoManager, biometricPreferenceRepository, onboardingRepository, vaultRepository
+            cryptoManager, biometricPreferenceRepository, onboardingRepository, vaultRepository, sessionManager
         )
         viewModel.onEvent(MasterPasswordSetupEvent.OnPasswordChanged("Short123!"))
         viewModel.onEvent(MasterPasswordSetupEvent.OnConfirmPasswordChanged("Short123!"))
@@ -68,7 +72,7 @@ class MasterPasswordSetupViewModelTest {
     @Test
     fun `mismatched passwords keeps isValid false`() = runTest {
         val viewModel = MasterPasswordSetupViewModel(
-            cryptoManager, biometricPreferenceRepository, onboardingRepository, vaultRepository
+            cryptoManager, biometricPreferenceRepository, onboardingRepository, vaultRepository, sessionManager
         )
         viewModel.onEvent(MasterPasswordSetupEvent.OnPasswordChanged("LongPassword123!"))
         viewModel.onEvent(MasterPasswordSetupEvent.OnConfirmPasswordChanged("LongPassword456!"))
@@ -81,7 +85,7 @@ class MasterPasswordSetupViewModelTest {
     @Test
     fun `matching password with 12 plus characters sets isValid true`() = runTest {
         val viewModel = MasterPasswordSetupViewModel(
-            cryptoManager, biometricPreferenceRepository, onboardingRepository, vaultRepository
+            cryptoManager, biometricPreferenceRepository, onboardingRepository, vaultRepository, sessionManager
         )
         viewModel.onEvent(MasterPasswordSetupEvent.OnPasswordChanged("ValidPassword123!"))
         viewModel.onEvent(MasterPasswordSetupEvent.OnConfirmPasswordChanged("ValidPassword123!"))
@@ -94,7 +98,7 @@ class MasterPasswordSetupViewModelTest {
     @Test
     fun `OnFinishSetupClicked initializes keys, completes onboarding and navigates to dashboard`() = runTest {
         val viewModel = MasterPasswordSetupViewModel(
-            cryptoManager, biometricPreferenceRepository, onboardingRepository, vaultRepository
+            cryptoManager, biometricPreferenceRepository, onboardingRepository, vaultRepository, sessionManager
         )
 
         viewModel.onEvent(MasterPasswordSetupEvent.OnPasswordChanged("StrongMasterPassword123!"))
@@ -115,7 +119,7 @@ class MasterPasswordSetupViewModelTest {
     @Test
     fun `OnBackClicked emits NavigateBack side effect`() = runTest {
         val viewModel = MasterPasswordSetupViewModel(
-            cryptoManager, biometricPreferenceRepository, onboardingRepository, vaultRepository
+            cryptoManager, biometricPreferenceRepository, onboardingRepository, vaultRepository, sessionManager
         )
 
         viewModel.sideEffect.test {

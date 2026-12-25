@@ -7,6 +7,7 @@ import com.gk.apps.passwordmanager.crypto.CryptoPolicy
 import com.gk.apps.passwordmanager.data.biometric.BiometricPreferenceRepository
 import com.gk.apps.passwordmanager.data.onboarding.OnboardingRepository
 import com.gk.apps.passwordmanager.data.vault.VaultRepository
+import com.gk.apps.passwordmanager.session.SessionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -24,7 +25,8 @@ class MasterPasswordSetupViewModel @Inject constructor(
     private val cryptoManager: CryptoManager,
     private val biometricPreferenceRepository: BiometricPreferenceRepository,
     private val onboardingRepository: OnboardingRepository,
-    private val vaultRepository: VaultRepository
+    private val vaultRepository: VaultRepository,
+    private val sessionManager: SessionManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MasterPasswordSetupUiState())
@@ -97,8 +99,11 @@ class MasterPasswordSetupViewModel @Inject constructor(
 
                 vaultRepository.saveVaultSetup(
                     wrappedVek = wrappedVek,
-                    biometricWrappedVek = biometricWrappedVek
+                    biometricWrappedVek = biometricWrappedVek,
+                    vek = vek
                 )
+
+                sessionManager.unlockSession(vek)
 
                 Arrays.fill(passwordChars, ' ')
                 Arrays.fill(kek, 0.toByte())
