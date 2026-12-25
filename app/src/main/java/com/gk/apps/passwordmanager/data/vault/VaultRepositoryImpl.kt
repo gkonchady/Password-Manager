@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.Base64
 
-class SyntheticVaultRepository(
+class VaultRepositoryImpl(
     context: Context? = null,
     initialInitialized: Boolean = false,
     initialWrappedVek: WrappedKeyEnvelope? = null,

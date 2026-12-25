@@ -7,6 +7,7 @@ import com.gk.apps.passwordmanager.crypto.CryptoPolicy
 import com.gk.apps.passwordmanager.data.biometric.BiometricPreferenceRepository
 import com.gk.apps.passwordmanager.data.onboarding.OnboardingRepository
 import com.gk.apps.passwordmanager.data.vault.VaultRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,8 +17,10 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Arrays
+import javax.inject.Inject
 
-class MasterPasswordSetupViewModel(
+@HiltViewModel
+class MasterPasswordSetupViewModel @Inject constructor(
     private val cryptoManager: CryptoManager,
     private val biometricPreferenceRepository: BiometricPreferenceRepository,
     private val onboardingRepository: OnboardingRepository,

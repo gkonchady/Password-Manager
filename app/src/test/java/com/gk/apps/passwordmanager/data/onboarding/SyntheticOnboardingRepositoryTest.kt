@@ -13,19 +13,19 @@ class SyntheticOnboardingRepositoryTest {
 
     @Test
     fun `fresh install initializes onboarding as not completed`() = runTest {
-        val repository = SyntheticOnboardingRepository(initialCompleted = false)
+        val repository = OnboardingRepositoryImpl(initialCompleted = false)
         assertFalse(repository.isOnboardingCompleted.value)
     }
 
     @Test
     fun `completed onboarding initializes as completed`() = runTest {
-        val repository = SyntheticOnboardingRepository(initialCompleted = true)
+        val repository = OnboardingRepositoryImpl(initialCompleted = true)
         assertTrue(repository.isOnboardingCompleted.value)
     }
 
     @Test
     fun `setOnboardingCompleted updates state flow`() = runTest {
-        val repository = SyntheticOnboardingRepository(initialCompleted = false)
+        val repository = OnboardingRepositoryImpl(initialCompleted = false)
 
         repository.isOnboardingCompleted.test {
             assertEquals(false, awaitItem())

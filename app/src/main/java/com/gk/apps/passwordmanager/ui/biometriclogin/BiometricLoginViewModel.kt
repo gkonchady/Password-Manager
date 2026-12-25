@@ -1,9 +1,9 @@
 package com.gk.apps.passwordmanager.ui.biometriclogin
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gk.apps.passwordmanager.data.vault.VaultRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,8 +12,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class BiometricLoginViewModel(
+@HiltViewModel
+class BiometricLoginViewModel @Inject constructor(
     private val vaultRepository: VaultRepository
 ) : ViewModel() {
 

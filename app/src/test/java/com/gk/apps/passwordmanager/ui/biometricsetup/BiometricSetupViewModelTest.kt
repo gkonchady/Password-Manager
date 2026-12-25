@@ -2,7 +2,7 @@ package com.gk.apps.passwordmanager.ui.biometricsetup
 
 import app.cash.turbine.test
 import com.gk.apps.passwordmanager.data.biometric.BiometricHardwareStatus
-import com.gk.apps.passwordmanager.data.biometric.SyntheticBiometricHardwareHelper
+import com.gk.apps.passwordmanager.data.biometric.BiometricHardwareHelperImpl
 import com.gk.apps.passwordmanager.data.biometric.SyntheticBiometricPreferenceRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,13 +21,13 @@ import org.junit.Test
 class BiometricSetupViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private lateinit var hardwareHelper: SyntheticBiometricHardwareHelper
+    private lateinit var hardwareHelper: BiometricHardwareHelperImpl
     private lateinit var preferenceRepository: SyntheticBiometricPreferenceRepository
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        hardwareHelper = SyntheticBiometricHardwareHelper(BiometricHardwareStatus.AVAILABLE)
+        hardwareHelper = BiometricHardwareHelperImpl(BiometricHardwareStatus.AVAILABLE)
         preferenceRepository = SyntheticBiometricPreferenceRepository(initialEnabled = true)
     }
 

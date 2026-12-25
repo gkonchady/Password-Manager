@@ -2,7 +2,7 @@ package com.gk.apps.passwordmanager.ui.biometriclogin
 
 import app.cash.turbine.test
 import com.gk.apps.passwordmanager.crypto.WrappedKeyEnvelope
-import com.gk.apps.passwordmanager.data.vault.SyntheticVaultRepository
+import com.gk.apps.passwordmanager.data.vault.VaultRepositoryImpl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -18,7 +18,7 @@ import org.junit.Test
 class BiometricLoginViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
-    private lateinit var vaultRepository: SyntheticVaultRepository
+    private lateinit var vaultRepository: VaultRepositoryImpl
 
     @Before
     fun setUp() {
@@ -29,7 +29,7 @@ class BiometricLoginViewModelTest {
             iterations = 600_000,
             iv = ByteArray(12)
         )
-        vaultRepository = SyntheticVaultRepository(
+        vaultRepository = VaultRepositoryImpl(
             initialInitialized = true,
             initialWrappedVek = dummyEnvelope,
             initialBiometricWrappedVek = dummyEnvelope
